@@ -55,6 +55,8 @@ RESPONSE_NAMES = {
 # request_id: 4
 RESPONSE_HEADER_LENGTH = 1 + 1 + 4 + 1 + 1 + 4
 
+RECV_DRAIN_SIZE = 4096
+
 # a response arriving with this request id originated from an internal event
 REQ_ID_EVENT = struct.unpack("<I", b'\xff\xff\xff\xff')[0]
 
@@ -109,10 +111,14 @@ class AsyncSocketPair(SocketPair):
                 writer.write(req)
                 await writer.drain()
 
+                # TODO: skip event responses (REQ_ID_EVENT) like receive_response does
                 header_len = RESPONSE_HEADER_LENGTH
                 header = await reader.readexactly(header_len)
                 response_header = parse_res_header(header)
                 body = await reader.readexactly(response_header.body_len)
+                # graceful close, see close_gracefully
+                writer.write_eof()
+                await reader.read()
                 return response_header, body
 
             finally:
@@ -135,7 +141,19 @@ class SyncSocketPair(SocketPair):
             # sock.settimeout(10)
             sock.connect((self.host, self.port))
             sock.sendall(req)
-            return receive_response(sock, req_id)
+            response = receive_response(sock, req_id)
+            close_gracefully(sock)
+            return response
+
+
+def close_gracefully(sock):
+    """
+    Half-close then drain until VICE closes its end. Closing with unread data sends RST, and VICE
+    exits on the resulting SIGPIPE. Closing the connection also resumes emulation, which any
+    binary monitor command stops.
+    """
+    sock.shutdown(socket.SHUT_WR)
+    while sock.recv(RECV_DRAIN_SIZE):
         pass
 
 

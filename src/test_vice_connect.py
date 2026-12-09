@@ -74,5 +74,57 @@ class TestAsyncSocketPair(unittest.TestCase):
         self.assertEqual((vc.RES_MEMORY_GET, body), (header.response_type, got))
 
 
+class TestSyncSocketPair(unittest.TestCase):
+
+    def test_half_closes_and_drains_pending_events(self):
+        body = b"\x01\x00\x2a"
+        srv = socket.create_server(("127.0.0.1", 0))
+        peer_saw = []
+
+        def serve():
+            conn, _ = srv.accept()
+            with conn:
+                conn.recv(64)
+                conn.sendall(response_header(vc.RES_MEMORY_GET, body_len=len(body)) + body
+                             + response_header(vc.RES_RESUMED, req_id=vc.REQ_ID_EVENT))
+                peer_saw.append(conn.recv(64))  # b'' on clean half-close, raises on RST
+
+        t = threading.Thread(target=serve)
+        t.start()
+        with srv:
+            _, got = vc.SyncSocketPair(*srv.getsockname()).command(1, vc.cmd_memory_get(1, 0, 0))
+        t.join()
+        self.assertEqual((body, [b""]), (got, peer_saw))
+
+
+ADDR_JIFFY_CLOCK = 0xa0
+JIFFY_CLOCK_LEN = 3
+LIVE_PORT = 6502
+LIVE_READS = 30
+
+
+def vice_listening():
+    try:
+        socket.create_connection(("127.0.0.1", LIVE_PORT), timeout=1).close()
+        return True
+    except OSError:
+        return False
+
+
+@unittest.skipUnless(vice_listening(), "needs xvic with -binarymonitor")
+class TestLiveVice(unittest.TestCase):
+
+    def jiffies(self, req_id):
+        _, body = vc.get_vice_memory_contents_binary(
+            "127.0.0.1", LIVE_PORT, ADDR_JIFFY_CLOCK, ADDR_JIFFY_CLOCK + JIFFY_CLOCK_LEN - 1, req_id)
+        # body: 2 byte length then memory; jiffy clock is big-endian
+        return int.from_bytes(body[2:], "big")
+
+    def test_emulator_survives_and_keeps_running_across_reads(self):
+        readings = [self.jiffies(i) for i in range(1, LIVE_READS + 1)]
+        self.assertEqual(sorted(readings), readings)
+        self.assertGreater(readings[-1], readings[0])
+
+
 if __name__ == "__main__":
     unittest.main()
