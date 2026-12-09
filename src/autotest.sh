@@ -14,7 +14,7 @@ function sargon_vice() {
     echo "xvic already running"
     exit 1
   fi
-  xvic -remotemonitor -remotemonitoraddress "$monitor_address" \
+  "$XVIC" -remotemonitor -remotemonitoraddress "$monitor_address" \
       -binarymonitor \
       -debug \
       -config "$SCRIPT_DIR/../vice.config" \

@@ -13,7 +13,8 @@ export CHR_CURSOR_DOWN='\\x11'
 
 export VICE_SRC_SVN="$HOME/src/other/vice-emu-sourceforge-svn/vice-emu-code/vice"
 export VICE_SRC_GH="$HOME/src/other/github.com/drfiemost/vice-emu/"
-alias xvic="$VICE_SRC_SVN/install/bin/xvic"
+# override to use a different build, e.g. XVIC=xvic
+export XVIC="${XVIC:-$VICE_SRC_SVN/install/bin/xvic}"
 
 
 
@@ -57,7 +58,7 @@ function centre_sargon() {
 }
 
 # read memory locations holding human colour and current turn colour
-# if they are the same, it's the human's turn
+# if they are the same, it's the computer's turn
 function is_human_turn() {
   human_current=$( echo "m 15 16" | nc $monitor_host $monitor_port | head -n 1 | cut -c 20,21,23,24)
   human=${human_current[1,2]}

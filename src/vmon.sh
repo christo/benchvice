@@ -6,7 +6,7 @@
 SCRIPT_DIR=$(dirname "$0")
 source "$SCRIPT_DIR/source.sh"
 
-xvic -remotemonitor -remotemonitoraddress "$monitor_address" \
+"$XVIC" -remotemonitor -remotemonitoraddress "$monitor_address" \
       -binarymonitor \
       -config "$SCRIPT_DIR/../vice.config" \
       -memory 8k \
