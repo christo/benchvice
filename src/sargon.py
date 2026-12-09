@@ -87,8 +87,8 @@ class Square():
 
 # the board is always oriented the same way
 # with white at the bottom, so the top left
-# square is black, meaning the black piece
-# there will use the outline graphic.
+# square (a8) is white, and the black rook
+# there uses the solid graphic.
 
 # petscii/ascii mapping in order:
 # top-left, top-right, bottom-left, bottom-right
@@ -117,7 +117,8 @@ PIECES = {
 # unique while some other parts are shared
 # e.g. Q,K bottoms
 # high bit is 1 for white, 0 for black
-# (reverse video version)
+# (reverse video version); for an empty square
+# it is the square colour
 TOP_LEFT_SCREEN_CODE = {
     0x05: Square(Piece.ROOK, Graphic.SOLID, Colour.BLACK),
     0x24: Square(Piece.KNIGHT, Graphic.OUTLINE, Colour.BLACK),
@@ -129,8 +130,8 @@ TOP_LEFT_SCREEN_CODE = {
     0x1f: Square(Piece.ROOK, Graphic.OUTLINE, Colour.BLACK),
     0x1b: Square(Piece.PAWN, Graphic.OUTLINE, Colour.BLACK),
     0x01: Square(Piece.PAWN, Graphic.SOLID, Colour.BLACK),
-    0x80: Square(None, None, Colour.BLACK),
-    0x00: Square(None, None, Colour.WHITE),
+    0x80: Square(None, None, Colour.WHITE),
+    0x00: Square(None, None, Colour.BLACK),
     0x9b: Square(Piece.PAWN, Graphic.OUTLINE, Colour.WHITE),
     0x81: Square(Piece.PAWN, Graphic.SOLID, Colour.WHITE),
     0x85: Square(Piece.ROOK, Graphic.SOLID, Colour.WHITE),

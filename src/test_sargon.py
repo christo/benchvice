@@ -67,6 +67,10 @@ class TestLiveInitialPosition(unittest.TestCase):
         }
         self.assertEqual(expected, {p: (sargon.piece_at(p).piece, sargon.piece_at(p).colour) for p in expected})
 
+    def test_empty_square_colours(self):
+        for p in ["d4", "e4", "a3", "h6"]:
+            self.assertEqual(sargon.coord_square_colour(sargon.position_to_coord(p)), sargon.piece_at(p).colour, p)
+
 
 if __name__ == "__main__":
     unittest.main()
