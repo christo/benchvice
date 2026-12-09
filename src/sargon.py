@@ -39,6 +39,9 @@ SCREEN_WIDTH = 22
 PIECE_WIDTH_CHARS = 2
 PIECE_HEIGHT_CHARS = 2
 
+FILES = "abcdefgh"
+RANKS = 8
+
 ADDR_HUMAN_COLOUR = 0x15
 ADDR_TURN_COLOUR = 0x16
 ADDR_MOVE_NUM = 0x18
@@ -151,7 +154,7 @@ def build_tl_pieces(ps):
 
 def position_to_coord(position):
     """converts an algebraic position like a8 to top-left origin numeric grid tuple (0,0)"""
-    return "abcdefgh".find(position.lower()[0]), 8 - int(position[1])
+    return FILES.find(position.lower()[0]), RANKS - int(position[1])
 
 
 def ml_sc_pos(position):
@@ -219,7 +222,7 @@ def send_keys(keys):
 
 
 def coord_to_pos(coord):
-    return f"{"abcdefgh"[7 - coord[0]]}{coord[1] + 1}"
+    return f"{FILES[coord[0]]}{RANKS - coord[1]}"
 
 
 TL_PIECES = build_tl_pieces(PIECES)

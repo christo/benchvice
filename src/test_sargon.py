@@ -10,6 +10,17 @@ WARP_SAMPLE_SECONDS = 0.5
 WARP_MIN_SPEEDUP = 2
 
 
+class TestCoords(unittest.TestCase):
+
+    def test_coord_to_pos_top_left_origin(self):
+        self.assertEqual(["a8", "h8", "a1", "h1"], [sargon.coord_to_pos(c) for c in [(0, 0), (7, 0), (0, 7), (7, 7)]])
+
+    def test_round_trip(self):
+        for f in range(len(sargon.FILES)):
+            for r in range(sargon.RANKS):
+                self.assertEqual((f, r), sargon.position_to_coord(sargon.coord_to_pos((f, r))))
+
+
 @unittest.skipUnless(vice_listening(), "needs xvic with -binarymonitor")
 class TestLiveSargon(unittest.TestCase):
 
