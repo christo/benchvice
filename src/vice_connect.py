@@ -30,13 +30,21 @@ MEM_SPACE_MAIN = 0
 
 # monitor response types
 RES_INVALID = 0x00
+RES_MEMORY_GET = 0x01
 RES_REGISTER_INFO = 0x31
 RES_STOPPED = 0x62
+RES_RESUMED = 0x63
+RES_EXIT = 0xaa
+
+UNKNOWN = "unknown"
 
 RESPONSE_NAMES = {
     RES_INVALID: "invalid response",
+    RES_MEMORY_GET: "memory get response",
     RES_REGISTER_INFO: "register response",
-    RES_STOPPED: "stopped response"
+    RES_STOPPED: "stopped response",
+    RES_RESUMED: "resumed response",
+    RES_EXIT: "exit response"
 }
 
 # api_start: 1
@@ -250,14 +258,14 @@ def parse_res_header(header):
     magic, ver, resp_length, response_type, error_code, resp_req_id = struct.unpack("<BBIBBI", header)
     print(f" magic/version: {magic}/{ver}")
     print(f" resp_length: {hex_n_decimal(resp_length)}")
-    print(f" response_type: {hex(response_type)} ({RESPONSE_NAMES[response_type]})")
-    print(f" error_code: {error_code} ({ERR_MESG[error_code]})")
+    print(f" response_type: {hex(response_type)} ({RESPONSE_NAMES.get(response_type, UNKNOWN)})")
+    print(f" error_code: {error_code} ({ERR_MESG.get(error_code, UNKNOWN)})")
     print(f" resp_req_id: {hex(resp_req_id)}")
     if magic != API_START or ver != API_VERSION:
         raise ValueError("scuffed response packet")
     elif error_code != ERR_NONE:
-        raise ValueError(ERR_MESG[error_code])
-    return Response(magic, ver, resp_length, response_type, error_code, resp_req_id)
+        raise ValueError(ERR_MESG.get(error_code, f"{UNKNOWN} error {hex(error_code)}"))
+    return ResponseHeader(magic, ver, resp_length, response_type, error_code, resp_req_id)
 
 
 def hex_dump(bs):

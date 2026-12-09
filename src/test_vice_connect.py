@@ -1,3 +1,4 @@
+import struct
 import unittest
 
 import vice_connect as vc
@@ -12,6 +13,24 @@ class TestRequests(unittest.TestCase):
 
     def test_exit_is_little_endian(self):
         self.assertEqual(bytes([vc.API_START, vc.API_VERSION, 0, 0, 0, 0, 7, 0, 0, 0, vc.CMD_EXIT]), vc.cmd_exit(7))
+
+
+def response_header(response_type, error_code=vc.ERR_NONE, body_len=0, req_id=1):
+    return struct.pack("<BBIBBI", vc.API_START, vc.API_VERSION, body_len, response_type, error_code, req_id)
+
+
+class TestParseResponseHeader(unittest.TestCase):
+
+    def test_parses_memory_get_response(self):
+        h = vc.parse_res_header(response_header(vc.RES_MEMORY_GET, body_len=5, req_id=9))
+        self.assertEqual((vc.RES_MEMORY_GET, 5, 9), (h.response_type, h.body_len, h.req_id))
+
+    def test_tolerates_unknown_response_type(self):
+        self.assertEqual(0x7f, vc.parse_res_header(response_header(0x7f)).response_type)
+
+    def test_unknown_error_code_raises_value_error(self):
+        with self.assertRaises(ValueError):
+            vc.parse_res_header(response_header(vc.RES_MEMORY_GET, error_code=0x99))
 
 
 if __name__ == "__main__":
