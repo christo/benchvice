@@ -185,9 +185,12 @@ def hex_n_decimal(value):
 
 
 def socket_read_exactly(sockt, n):
-    data = sockt.recv(n)
+    data = b''
     while len(data) < n:
-        data += sockt.recv(n - len(data))
+        chunk = sockt.recv(n - len(data))
+        if not chunk:
+            raise ConnectionError(f"socket closed after {len(data)} of {n} bytes")
+        data += chunk
     return data
 
 

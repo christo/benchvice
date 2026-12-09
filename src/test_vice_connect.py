@@ -1,3 +1,4 @@
+import socket
 import struct
 import unittest
 
@@ -31,6 +32,25 @@ class TestParseResponseHeader(unittest.TestCase):
     def test_unknown_error_code_raises_value_error(self):
         with self.assertRaises(ValueError):
             vc.parse_res_header(response_header(vc.RES_MEMORY_GET, error_code=0x99))
+
+
+class TestSocketReadExactly(unittest.TestCase):
+
+    def test_reads_across_chunks(self):
+        a, b = socket.socketpair()
+        with a, b:
+            a.sendall(b"ab")
+            a.sendall(b"cd")
+            self.assertEqual(b"abcd", vc.socket_read_exactly(b, 4))
+
+    def test_closed_socket_raises_instead_of_spinning(self):
+        a, b = socket.socketpair()
+        with b:
+            a.sendall(b"ab")
+            a.close()
+            b.settimeout(1)
+            with self.assertRaises(ConnectionError):
+                vc.socket_read_exactly(b, 4)
 
 
 if __name__ == "__main__":
