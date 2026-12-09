@@ -144,14 +144,6 @@ TOP_LEFT_SCREEN_CODE = {
 }
 
 
-def build_tl_pieces(ps):
-    """makes a pieces dict using just the top left char"""
-    tl = {}
-    for k, v in ps.items():
-        tl[k[0]] = v
-    return tl
-
-
 def position_to_coord(position):
     """converts an algebraic position like a8 to top-left origin numeric grid tuple (0,0)"""
     return FILES.find(position.lower()[0]), RANKS - int(position[1])
@@ -170,15 +162,9 @@ def sc_coord(coord):
     return offset_rank * SCREEN_WIDTH + offset_file + SCREEN_START
 
 
-def screen_char(position):
-    """gets the top left char for a given board position"""
-    # calculate the memory location fo the top left char for
-    # the position and get the screen char for that position
-    return TOP_LEFT_SCREEN_CODE[ml_sc_pos(position)]
-
-
 def piece_at(position):
-    return TL_PIECES[screen_char(position)]
+    """reads the Square at an algebraic position like a8 from screen memory"""
+    return TOP_LEFT_SCREEN_CODE[read1(ml_sc_pos(position))]
 
 
 def coord_square_colour(coord):
@@ -223,9 +209,6 @@ def send_keys(keys):
 
 def coord_to_pos(coord):
     return f"{FILES[coord[0]]}{RANKS - coord[1]}"
-
-
-TL_PIECES = build_tl_pieces(PIECES)
 
 
 def dump_board():

@@ -1,3 +1,4 @@
+import os
 import time
 import unittest
 
@@ -8,6 +9,7 @@ from test_vice_connect import ADDR_JIFFY_CLOCK, JIFFY_CLOCK_LEN, LIVE_READS, vic
 MON_BYTES_PER_ROW = 16
 WARP_SAMPLE_SECONDS = 0.5
 WARP_MIN_SPEEDUP = 2
+ENV_FRESH_GAME = "SARGON_FRESH_GAME"
 
 
 class TestCoords(unittest.TestCase):
@@ -52,6 +54,18 @@ class TestLiveSargon(unittest.TestCase):
 
     def test_read1_returns_int(self):
         self.assertIsInstance(sargon.read1(sargon.ADDR_MOVE_NUM), int)
+
+
+@unittest.skipUnless(vice_listening() and os.environ.get(ENV_FRESH_GAME), f"needs a new Sargon game and {ENV_FRESH_GAME}=1")
+class TestLiveInitialPosition(unittest.TestCase):
+
+    def test_back_ranks(self):
+        P, C = sargon.Piece, sargon.Colour
+        expected = {
+            "a8": (P.ROOK, C.BLACK), "e8": (P.KING, C.BLACK), "d8": (P.QUEEN, C.BLACK),
+            "a1": (P.ROOK, C.WHITE), "e1": (P.KING, C.WHITE), "e2": (P.PAWN, C.WHITE),
+        }
+        self.assertEqual(expected, {p: (sargon.piece_at(p).piece, sargon.piece_at(p).colour) for p in expected})
 
 
 if __name__ == "__main__":
