@@ -7,10 +7,9 @@ import time
 import socket
 import subprocess
 from enum import Enum
-import vice_monitor
+import itertools
+import vice_connect
 from pathlib import Path
-
-# from vice_connect import vice_read_mem
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 SARGON_PRG = Path(f"{SCRIPT_DIR}/../vic20-sargon-ii-chess/PRG/SargonII-2000.prg").resolve()
@@ -22,6 +21,11 @@ XVIC = XVIC_SF
 # text monitor
 MON_PORT = 6510
 MON_HOST = "127.0.0.1"
+
+# binary monitor
+BIN_MON_PORT = 6502
+# memory get response body starts with the segment length
+MEM_GET_LENGTH_BYTES = 2
 
 # Unprintable character codes for keyboard buffer using c-style hex escapes per vice manual
 CHR_F1 = '\\x85'
@@ -35,7 +39,11 @@ SCREEN_WIDTH = 22
 PIECE_WIDTH_CHARS = 2
 PIECE_HEIGHT_CHARS = 2
 
+ADDR_HUMAN_COLOUR = 0x15
+ADDR_TURN_COLOUR = 0x16
 ADDR_MOVE_NUM = 0x18
+
+request_ids = itertools.count(1)
 
 
 class Piece(Enum):
@@ -190,8 +198,9 @@ def vmon_text(command):
 
 
 def read_mem(start, finish):
-    print("calling vice_read_mem (binary)")
-    return vice_read_mem(host, port, start, finish)
+    """Reads memory from start to finish inclusive via the binary monitor, returning bytes"""
+    _, body = vice_connect.get_vice_memory_contents_binary(MON_HOST, BIN_MON_PORT, start, finish, next(request_ids))
+    return body[MEM_GET_LENGTH_BYTES:]
 
 
 def save_mem(filename):
@@ -214,13 +223,12 @@ TL_PIECES = build_tl_pieces(PIECES)
 
 
 def dump_board():
-    print("calling vice_monitor.read_memory 64 times!")
+    print("calling read_mem 64 times!")
     for r in range(8):
         for f in range(8):
             coord = (f, r)
             addr = sc_coord(coord)
-            data = vice_monitor.read_memory(addr, addr).data
-            value = int(data[0])
+            value = read_mem(addr, addr)[0]
             piece = TOP_LEFT_SCREEN_CODE[value]
             sq = coord_square_colour(coord)
             print(f"{coord_to_pos(coord)} {piece} on {sq.name}")
@@ -228,13 +236,12 @@ def dump_board():
 
 
 def dump_board_mem():
-    print("calling vice_monitor.read_memory 64 times")
+    print("calling read_mem 64 times")
     for r in range(8):
         for f in range(8):
             coord = (f, r)
             addr = sc_coord(coord)
-            data = vice_monitor.read_memory(addr, addr).data
-            value = int(data[0])
+            value = read_mem(addr, addr)[0]
             print(f"{coord} {coord_to_pos(coord)} @ {addr} {hex(addr)}) = {hex(value)} ", end="")
             piece = TOP_LEFT_SCREEN_CODE[value]
             print(piece)
@@ -310,8 +317,7 @@ def start_sargon_vice():
 
 def read1(addr):
     """ Reads and returns a single byte value from addr """
-    print("calling vice_monitor.read_memory")
-    return int(vice_monitor.read_memory(addr, addr).data[0])
+    return read_mem(addr, addr)[0]
 
 
 def is_computer_move():
@@ -320,8 +326,7 @@ def is_computer_move():
     :return: true if the computer is thinking
     """
     # human colour is 0x15, colour of whose turn is next is 0x16 so grab both at once:
-    print("calling vice_monitor.read_memory")
-    data = vice_monitor.read_memory(0x15, 0x16, False).data
+    data = read_mem(ADDR_HUMAN_COLOUR, ADDR_TURN_COLOUR)
     # if they are the same, the hunan's move is *next* so computer's move is now!
     return data[0] == data[1]
 
