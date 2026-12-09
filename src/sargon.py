@@ -192,9 +192,12 @@ def vmon_text(command):
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.connect((MON_HOST, MON_PORT))
         s.sendall(command.encode('utf-8'))
-        assert s.getblocking()
-        data = s.recv(1024)
-        return data.decode('utf-8')
+        # half-close makes VICE send the full response then close, see vice_connect.close_gracefully
+        s.shutdown(socket.SHUT_WR)
+        data = b''
+        while chunk := s.recv(vice_connect.RECV_DRAIN_SIZE):
+            data += chunk
+        return data.decode('utf-8', errors='replace')
 
 
 def read_mem(start, finish):
