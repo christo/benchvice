@@ -1,5 +1,6 @@
 import socket
 import struct
+import threading
 import unittest
 
 import vice_connect as vc
@@ -51,6 +52,26 @@ class TestSocketReadExactly(unittest.TestCase):
             b.settimeout(1)
             with self.assertRaises(ConnectionError):
                 vc.socket_read_exactly(b, 4)
+
+
+class TestAsyncSocketPair(unittest.TestCase):
+
+    def test_reads_header_and_body(self):
+        body = b"\x01\x00\x2a"
+        srv = socket.create_server(("127.0.0.1", 0))
+
+        def serve():
+            conn, _ = srv.accept()
+            with conn:
+                conn.recv(64)
+                conn.sendall(response_header(vc.RES_MEMORY_GET, body_len=len(body)) + body)
+
+        t = threading.Thread(target=serve)
+        t.start()
+        with srv:
+            header, got = vc.AsyncSocketPair(*srv.getsockname()).command(1, vc.cmd_memory_get(1, 0, 0))
+        t.join()
+        self.assertEqual((vc.RES_MEMORY_GET, body), (header.response_type, got))
 
 
 if __name__ == "__main__":

@@ -110,9 +110,9 @@ class AsyncSocketPair(SocketPair):
                 await writer.drain()
 
                 header_len = RESPONSE_HEADER_LENGTH
-                header = reader.readexactly(header_len)
+                header = await reader.readexactly(header_len)
                 response_header = parse_res_header(header)
-                body = reader.readexactly(response_header.body_len)
+                body = await reader.readexactly(response_header.body_len)
                 return response_header, body
 
             finally:
