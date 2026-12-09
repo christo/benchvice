@@ -262,7 +262,7 @@ def xvic_running():
 
 
 def quit_vice():
-    print(send_keys("quit"))
+    print(vmon_text("quit\n"))
 
 
 def sleep(t):
@@ -336,7 +336,7 @@ def is_computer_move():
 
 def warp(is_warp):
     mode = "on" if is_warp else "off"
-    send_keys(f"warp {mode}")
+    vmon_text(f"warp {mode}\n")
 
 
 def await_computer():
