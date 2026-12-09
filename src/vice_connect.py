@@ -175,11 +175,6 @@ def cmd_exit(request_id):
     return request
 
 
-def write_binary_file(data, filename):
-    with open(filename, 'wb') as file:
-        file.write(data)
-
-
 def hex_n_decimal(value):
     return f"{hex(value)} ({value})"
 
@@ -211,7 +206,6 @@ def get_vice_memory_contents_binary(host: str, port: int, from_addr: int, to_add
 
     sp = SyncSocketPair(host, port)
     get_memory = cmd_memory_get(req_id, from_addr, to_addr)
-    write_binary_file(get_memory, "get_binary_file.req.bin")
     return sp.command(req_id, get_memory)
 
 
