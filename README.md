@@ -15,9 +15,10 @@ my code or in my own brain when it comes to achieving fast interrogation of the
 state of the VIC-20 memory and submitting moves to the game. Consulting the
 assembly source code and spending the requisite hours in the VICE monitor has
 revealed the memory locations for board and game state and I know how to
-automate keyboard input to make moves. The problem is that communicating with
-VICE over a socket seems to result in unpredictable hanging. More work and
-renewed vigour is required.
+automate keyboard input to make moves. Communicating with VICE over a socket
+seemed to result in unpredictable hanging. The causes turned out to be
+documented (and undocumented) monitor behaviour, see
+[VICE Monitor Gotchas](#vice-monitor-gotchas).
 
 `sargon.sh` is a bash script written for launching `xvic` from VICE with Sargon
 II chess. The patched `.prg` from
@@ -34,7 +35,40 @@ Screen memory is at `$1e00` which makes reading the board possible, given that
 it is character mapped graphics and the `2x2` character chess pieces all have
 a unique top left char. So the top left of the `2x2` characters for each square
 betrays the piece on the square, including the colour. The board orientation is
-fixed with white at the bottom.
+fixed with white at the bottom. Empty squares are distinguished by square
+colour: the high bit (reverse video) of the screen code is set for white pieces
+and for empty white squares.
+
+Game state, see the `ADDR_*` constants in `src/sargon.py`:
+
+* `ADDR_HUMAN_COLOUR`: colour the human plays
+* `ADDR_TURN_COLOUR`: equal to the human colour when it is the computer's turn
+* `ADDR_MOVE_NUM`: move number
+
+## VICE Monitor Gotchas
+
+Found with VICE 3.10, see [VICE manual §13](https://vice-emu.sourceforge.io/vice_13.html):
+
+* Any binary monitor command stops emulation (documented). It resumes on the
+  Exit command (`0xaa`) or, undocumented, when the connection closes. A client
+  that keeps its connection open after reading (e.g. `pyvicemon`) leaves the
+  machine frozen, so Sargon never finishes thinking.
+* VICE exits on `SIGPIPE` if a client closes the connection while VICE is still
+  sending, or with unread data on the client side (which sends a TCP RST). This
+  applies to the text monitor too. Close gracefully: half-close, then read until
+  EOF (`vice_connect.close_gracefully`).
+* The text monitor resumes emulation when its connection closes.
+* VICE 3.10 crashes (`log_error` with a NULL string) on unknown resources in
+  `vicerc` or `-config`, e.g. `VirtualDevice4`, renamed in 3.10.
+
+## Requirements and Tests
+
+* Python 3.12+ (nested f-string quotes), no third party packages
+* VICE 3.10 `xvic`, see `XVIC` in `src/source.sh` and `src/sargon.py`
+
+Run tests from `src/` with `python3 -m unittest`. Live tests run when `xvic` is
+listening with `-binarymonitor`; tests that need a new game in the initial
+position also need `SARGON_FRESH_GAME=1`.
 
 ## TODO
 
@@ -42,7 +76,8 @@ For Sargon
 
 * [ ] investigate binary monitor protocol. The text commands appear to have
   changed a lot over time and parsing natural language output seems brittle.
-  After some work, in fact it seems to be the opposite case.
+  After some work, the binary protocol is the better path: `vice_connect.py`
+  reads memory reliably.
   * [ ] try asynchronous socket implementation of `vice_connect.py`
 * [ ] Q: do we need to set the keyboard buffer size when sending keys?
 * [ ] read general game state from memory
