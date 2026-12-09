@@ -260,7 +260,7 @@ def make_move(move):
     if re.fullmatch("^[a-hA-H][1-8]-[a-hA-H][1-8]$", move) is None:
         raise ValueError(f"move {move} not in src-dest form.")
 
-    print(f"entering white move {move}")
+    print(f"entering move {move}")
     send_keys(f"{move.lower()}{CHR_RETURN}")
     sleep(2)
 
@@ -300,7 +300,7 @@ def start_sargon_vice():
         "-config", config_file,
         SARGON_PRG
     ], stdout=open('vice.out.log', 'w'), stderr=open('vice.err.log', 'w'))
-    print(f"waiting for ${SARGON_PRG} to load")
+    print(f"waiting for {SARGON_PRG} to load")
     sleep(6)  # seems to take about 4-5s on my machine with autowarp on
 
 
