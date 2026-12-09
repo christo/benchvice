@@ -144,7 +144,7 @@ def cmd_memory_get(request_id, from_addr, to_addr):
     body_length = 1 + 2 + 2 + 1 + 2
 
     # format the request packet, everything is little endian
-    return struct.pack(">BBIIBBHHBH",
+    return struct.pack("<BBIIBBHHBH",
                        API_START,  # api start: 8 bit
                        API_VERSION,  # api version 8 bit
                        body_length,  # body length: 32 bit
@@ -158,7 +158,7 @@ def cmd_memory_get(request_id, from_addr, to_addr):
 
 
 def cmd_exit(request_id):
-    request = struct.pack(">BBIIB",
+    request = struct.pack("<BBIIB",
                           API_START,  # api start: 8 bit
                           API_VERSION,  # api version 8 bit
                           0,  # body size: 32 bit
@@ -199,7 +199,7 @@ def get_vice_memory_contents_binary(host: str, port: int, from_addr: int, to_add
         raise ValueError("start and finish must be in range 0x0-0xffff and start <= finish")
 
     sp = SyncSocketPair(host, port)
-    get_memory = cmd_memory_get(from_addr, to_addr, req_id)
+    get_memory = cmd_memory_get(req_id, from_addr, to_addr)
     write_binary_file(get_memory, "get_binary_file.req.bin")
     return sp.command(req_id, get_memory)
 
