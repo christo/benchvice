@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# starts the sargon python script with PYTHONPATH setup for deps in submodule
+# starts the sargon python script
 
 SRC_DIR=$(dirname "$0")
-PYTHONPATH=.:pyvicemon:$PYTHONPATH "$SRC_DIR/sargon.py"
+"$SRC_DIR/sargon.py" "$@"
