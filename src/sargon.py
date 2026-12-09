@@ -212,29 +212,28 @@ def coord_to_pos(coord):
     return f"{FILES[coord[0]]}{RANKS - coord[1]}"
 
 
+def board_screen_codes():
+    """reads the board in one monitor call, returning {coord: top left screen code} in rank order"""
+    coords = [(f, r) for r in range(RANKS) for f in range(len(FILES))]
+    screen = read_mem(SCREEN_START, sc_coord(coords[-1]))
+    return {coord: screen[sc_coord(coord) - SCREEN_START] for coord in coords}
+
+
 def dump_board():
-    print("calling read_mem 64 times!")
-    for r in range(8):
-        for f in range(8):
-            coord = (f, r)
-            addr = sc_coord(coord)
-            value = read_mem(addr, addr)[0]
-            piece = TOP_LEFT_SCREEN_CODE[value]
-            sq = coord_square_colour(coord)
-            print(f"{coord_to_pos(coord)} {piece} on {sq.name}")
-        print()
+    for coord, value in board_screen_codes().items():
+        piece = TOP_LEFT_SCREEN_CODE[value]
+        sq = coord_square_colour(coord)
+        print(f"{coord_to_pos(coord)} {piece} on {sq.name}")
+        if coord[0] == len(FILES) - 1:
+            print()
 
 
 def dump_board_mem():
-    print("calling read_mem 64 times")
-    for r in range(8):
-        for f in range(8):
-            coord = (f, r)
-            addr = sc_coord(coord)
-            value = read_mem(addr, addr)[0]
-            print(f"{coord} {coord_to_pos(coord)} @ {addr} {hex(addr)}) = {hex(value)} ", end="")
-            piece = TOP_LEFT_SCREEN_CODE[value]
-            print(piece)
+    for coord, value in board_screen_codes().items():
+        addr = sc_coord(coord)
+        print(f"{coord} {coord_to_pos(coord)} @ {addr} {hex(addr)}) = {hex(value)} ", end="")
+        piece = TOP_LEFT_SCREEN_CODE[value]
+        print(piece)
 
 
 def xvic_running():

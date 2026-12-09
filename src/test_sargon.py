@@ -67,6 +67,12 @@ class TestLiveInitialPosition(unittest.TestCase):
         }
         self.assertEqual(expected, {p: (sargon.piece_at(p).piece, sargon.piece_at(p).colour) for p in expected})
 
+    def test_board_screen_codes_matches_piece_at(self):
+        codes = sargon.board_screen_codes()
+        self.assertEqual(len(sargon.FILES) * sargon.RANKS, len(codes))
+        for coord, value in codes.items():
+            self.assertEqual(sargon.piece_at(sargon.coord_to_pos(coord)), sargon.TOP_LEFT_SCREEN_CODE[value])
+
     def test_empty_square_colours(self):
         for p in ["d4", "e4", "a3", "h6"]:
             self.assertEqual(sargon.coord_square_colour(sargon.position_to_coord(p)), sargon.piece_at(p).colour, p)
