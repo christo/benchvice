@@ -46,6 +46,12 @@ ADDR_HUMAN_COLOUR = 0x15
 ADDR_TURN_COLOUR = 0x16
 ADDR_MOVE_NUM = 0x18
 
+# polled fast: a quick reply could otherwise flip the turn back unseen
+TURN_TAKEN_POLL_SECONDS = 0.25
+TURN_TAKEN_TIMEOUT_SECONDS = 10
+COMPUTER_POLL_SECONDS = 25
+COMPUTER_TIMEOUT_SECONDS = 250
+
 request_ids = itertools.count(1)
 
 
@@ -262,7 +268,6 @@ def make_move(move):
 
     print(f"entering move {move}")
     send_keys(f"{move.lower()}{CHR_RETURN}")
-    sleep(2)
 
 
 def start_game(colour, level):
@@ -325,16 +330,24 @@ def warp(is_warp):
     vmon_text(f"warp {mode}\n")
 
 
-def await_computer():
-    print("waiting for computer")
-    # TODO the following blocks while xvic hangs
-    t = 0
-    sleep(1)
-    while is_computer_move() and t < 10:
+def await_turn(computer, poll_seconds, timeout_seconds):
+    """polls until it is the computer's turn iff computer, raising TimeoutError after timeout_seconds"""
+    deadline = time.monotonic() + timeout_seconds
+    while is_computer_move() != computer:
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"{'computer' if computer else 'human'} turn not reached in {timeout_seconds}s")
         print(".", end="", flush=True)
-        sleep(25)
-        t = t + 1
-    print("human move now")
+        time.sleep(poll_seconds)
+
+
+def await_computer():
+    """call right after make_move: waits for the turn to flip to the computer, then back to the human"""
+    print("waiting for computer to take its turn")
+    await_turn(True, TURN_TAKEN_POLL_SECONDS, TURN_TAKEN_TIMEOUT_SECONDS)
+    print("\nwaiting for computer to move")
+    # TODO the following blocks while xvic hangs
+    await_turn(False, COMPUTER_POLL_SECONDS, COMPUTER_TIMEOUT_SECONDS)
+    print("\nhuman move now")
 
 
 def get_move_number():

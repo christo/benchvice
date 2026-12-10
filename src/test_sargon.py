@@ -1,6 +1,7 @@
 import os
 import time
 import unittest
+from unittest import mock
 
 import sargon
 from test_vice_connect import ADDR_JIFFY_CLOCK, JIFFY_CLOCK_LEN, LIVE_READS, vice_listening
@@ -21,6 +22,21 @@ class TestCoords(unittest.TestCase):
         for f in range(len(sargon.FILES)):
             for r in range(sargon.RANKS):
                 self.assertEqual((f, r), sargon.position_to_coord(sargon.coord_to_pos((f, r))))
+
+
+@mock.patch("time.sleep")
+class TestAwaitComputer(unittest.TestCase):
+
+    def test_waits_for_flip_to_computer_then_back(self, _):
+        turns = [False, False, True, True, False]
+        with mock.patch("sargon.is_computer_move", side_effect=turns) as is_computer:
+            sargon.await_computer()
+        self.assertEqual(len(turns), is_computer.call_count)
+
+    def test_times_out_if_computer_never_takes_turn(self, _):
+        with mock.patch("sargon.is_computer_move", return_value=False), \
+                mock.patch("time.monotonic", side_effect=[0, sargon.TURN_TAKEN_TIMEOUT_SECONDS]):
+            self.assertRaises(TimeoutError, sargon.await_computer)
 
 
 @unittest.skipUnless(vice_listening(), "needs xvic with -binarymonitor")
