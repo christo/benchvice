@@ -69,3 +69,26 @@ function is_human_turn() {
     return 0
   fi
 }
+
+# polled fast: a quick reply could otherwise flip the turn back unseen
+TURN_TAKEN_POLL_SECONDS=0.25
+TURN_TAKEN_TIMEOUT_SECONDS=10
+COMPUTER_POLL_SECONDS=5
+COMPUTER_TIMEOUT_SECONDS=250
+
+# polls until is_human_turn returns $1 (0 human, 1 computer), fails after $3 seconds polling every $2
+function await_turn() {
+  local deadline=$(( SECONDS + $3 ))
+  until is_human_turn; [[ $? == $1 ]]; do
+    (( SECONDS >= deadline )) && echo "turn not reached in $3s" >&2 && return 1
+    sleep $2
+  done
+}
+
+# call right after a move: waits for the turn to flip to the computer, then back to the human
+function await_computer() {
+  echo waiting for computer to take its turn
+  await_turn 1 $TURN_TAKEN_POLL_SECONDS $TURN_TAKEN_TIMEOUT_SECONDS || return
+  echo waiting for computer to move
+  await_turn 0 $COMPUTER_POLL_SECONDS $COMPUTER_TIMEOUT_SECONDS
+}

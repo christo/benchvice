@@ -14,14 +14,10 @@ source "$SCRIPT_DIR/source.sh"
       "$SCRIPT_DIR/../$sargon_prg" \
       >"$SCRIPT_DIR/../vice.out.log" &
 
-exit
-
 echo waiting for prg to load
 sleep 6
 echo centering screen
-shift_right=$(printf "%0.s$CHR_CURSOR_RIGHT" {1..7})
-shift_down=$(printf "%0.s$CHR_CURSOR_DOWN" {1..10})
-send_keys "${shift_right}${shift_down}"
+centre_sargon
 sleep 1
 #dump_mem_wait "1post_screen_centre.mem"
 echo starting game as white on level 0
@@ -32,9 +28,7 @@ sleep 1
 echo entering white move d2-d4
 send_keys "d2-d4$CHR_RETURN"
 #dump_mem_wait "3post_move.mem"
-sleep 1
+await_computer || exit
+echo entering white move c1-f4
 send_keys "c1-f4$CHR_RETURN"
-
-#is_human_turn
-RV=$?
-exit $RV
+await_computer
